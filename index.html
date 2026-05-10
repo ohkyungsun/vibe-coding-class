@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>파이썬 선택문 퀴즈!</title>
+    <!-- 구글 폰트 적용 (둥글고 귀여운 폰트) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 퀴즈 컨테이너 -->
+        <div id="quiz-screen" class="screen active">
+            <header>
+                <h1>🐍 파이썬 선택문 퀴즈!</h1>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <div class="progress-text" id="progress-text">1 / 5 문제</div>
+            </header>
+
+            <main>
+                <div class="question-container">
+                    <h2 id="question-text">문제 텍스트가 여기에 표시됩니다.</h2>
+                    <pre id="question-code" class="code-block hidden"><code></code></pre>
+                </div>
+                <div class="options-container" id="options-container">
+                    <!-- 버튼들이 JS로 동적 추가됩니다 -->
+                </div>
+            </main>
+        </div>
+
+        <!-- 결과 컨테이너 -->
+        <div id="result-screen" class="screen hidden">
+            <h1>🎉 수고했어요! 🎉</h1>
+            <div class="score-container">
+                <h2>당신의 점수는...</h2>
+                <div class="score-circle">
+                    <span id="final-score">0</span>점
+                </div>
+            </div>
+            <button id="retry-btn" class="retry-btn">🔄 다시 풀기</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
