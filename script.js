@@ -45,10 +45,35 @@ const progressBar = document.getElementById('progress-bar');
 const progressText = document.getElementById('progress-text');
 const finalScore = document.getElementById('final-score');
 const retryBtn = document.getElementById('retry-btn');
+const timerDisplay = document.getElementById('timer');
+
+const startScreen = document.getElementById('start-screen');
+const usernameInput = document.getElementById('username-input');
+const startBtn = document.getElementById('start-btn');
+const resultName = document.getElementById('result-name');
+const leaderboardList = document.getElementById('leaderboard-list');
+const rankingScreen = document.getElementById('ranking-screen');
+const viewRankingBtn = document.getElementById('view-ranking-btn');
+const backToStartBtn = document.getElementById('back-to-start-btn');
 
 let currentQuestion = 0;
 let score = 0;
 let isAnswered = false;
+let timeLeft = 30;
+let timerInterval;
+let userName = "";
+
+startBtn.addEventListener('click', () => {
+    const inputVal = usernameInput.value.trim();
+    if (inputVal === "") {
+        alert("이름을 입력해주세요!");
+        return;
+    }
+    userName = inputVal;
+    startScreen.classList.remove('active');
+    startScreen.classList.add('hidden');
+    initQuiz();
+});
 
 function initQuiz() {
     currentQuestion = 0;
@@ -87,11 +112,61 @@ function loadQuestion() {
         button.addEventListener('click', () => selectOption(button, index));
         optionsContainer.appendChild(button);
     });
+
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(timerInterval);
+    timeLeft = 30;
+    updateTimerDisplay();
+    timerDisplay.classList.remove('warning');
+
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+
+        if (timeLeft <= 5 && timeLeft > 0) {
+            timerDisplay.classList.add('warning');
+        }
+
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timeUp();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    timerDisplay.innerText = `⏱️ ${timeLeft}초`;
+}
+
+function timeUp() {
+    if (isAnswered) return;
+    isAnswered = true;
+
+    const currentQuiz = quizData[currentQuestion];
+    const correctIndex = currentQuiz.correct;
+
+    // 정답 표시
+    optionsContainer.children[correctIndex].classList.add('correct');
+    timerDisplay.innerText = "시간 초과!";
+    
+    // 1.5초 후 다음 문제로 넘어감
+    setTimeout(() => {
+        currentQuestion++;
+        if (currentQuestion < quizData.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }, 1500);
 }
 
 function selectOption(button, selectedIndex) {
     if (isAnswered) return;
     isAnswered = true;
+    clearInterval(timerInterval);
 
     const currentQuiz = quizData[currentQuestion];
     const correctIndex = currentQuiz.correct;
@@ -122,10 +197,70 @@ function showResult() {
     resultScreen.classList.add('active');
     resultScreen.classList.remove('hidden');
     
+    resultName.innerText = userName;
     finalScore.innerText = score;
+    saveScoreToServer();
 }
 
-retryBtn.addEventListener('click', initQuiz);
+function saveScoreToServer() {
+    const record = { name: userName, score: score };
+    
+    fetch('/save_score', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(record)
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('Score saved successfully:', data);
+    })
+    .catch((error) => {
+        console.error('Error saving score:', error);
+    });
+}
 
-// 시작
-initQuiz();
+function showRankingScreen() {
+    resultScreen.classList.remove('active');
+    resultScreen.classList.add('hidden');
+    startScreen.classList.remove('active');
+    startScreen.classList.add('hidden');
+    rankingScreen.classList.add('active');
+    rankingScreen.classList.remove('hidden');
+
+    leaderboardList.innerHTML = '<li>로딩 중...</li>';
+
+    fetch('/get_scores')
+    .then(response => response.json())
+    .then(scores => {
+        leaderboardList.innerHTML = '';
+        if (scores.length === 0) {
+            leaderboardList.innerHTML = '<li>아직 기록이 없습니다.</li>';
+            return;
+        }
+        scores.forEach((s, i) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span>${i+1}. ${s.name}</span> <span>${s.score}점</span>`;
+            leaderboardList.appendChild(li);
+        });
+    })
+    .catch(error => {
+        console.error('Error fetching scores:', error);
+        leaderboardList.innerHTML = '<li>서버에 연결할 수 없습니다. (server.py가 실행 중인지 확인하세요)</li>';
+    });
+}
+
+viewRankingBtn.addEventListener('click', showRankingScreen);
+
+backToStartBtn.addEventListener('click', () => {
+    rankingScreen.classList.remove('active');
+    rankingScreen.classList.add('hidden');
+    startScreen.classList.add('active');
+    startScreen.classList.remove('hidden');
+    usernameInput.value = '';
+});
+
+retryBtn.addEventListener('click', () => {
+    initQuiz();
+});
