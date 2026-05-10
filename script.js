@@ -199,26 +199,16 @@ function showResult() {
     
     resultName.innerText = userName;
     finalScore.innerText = score;
-    saveScoreToServer();
+    saveScoreToLocal();
 }
 
-function saveScoreToServer() {
-    const record = { name: userName, score: score };
-    
-    fetch('/save_score', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(record)
-    })
-    .then(response => response.json())
-    .then(data => {
-        console.log('Score saved successfully:', data);
-    })
-    .catch((error) => {
-        console.error('Error saving score:', error);
-    });
+function saveScoreToLocal() {
+    const record = { name: userName, score: score, date: new Date().toLocaleDateString() };
+    let savedScores = JSON.parse(localStorage.getItem('pythonQuizScores') || "[]");
+    savedScores.push(record);
+    // 내림차순 정렬
+    savedScores.sort((a, b) => b.score - a.score);
+    localStorage.setItem('pythonQuizScores', JSON.stringify(savedScores));
 }
 
 function showRankingScreen() {
@@ -229,25 +219,19 @@ function showRankingScreen() {
     rankingScreen.classList.add('active');
     rankingScreen.classList.remove('hidden');
 
-    leaderboardList.innerHTML = '<li>로딩 중...</li>';
-
-    fetch('/get_scores')
-    .then(response => response.json())
-    .then(scores => {
-        leaderboardList.innerHTML = '';
-        if (scores.length === 0) {
-            leaderboardList.innerHTML = '<li>아직 기록이 없습니다.</li>';
-            return;
-        }
-        scores.forEach((s, i) => {
-            const li = document.createElement('li');
-            li.innerHTML = `<span>${i+1}. ${s.name}</span> <span>${s.score}점</span>`;
-            leaderboardList.appendChild(li);
-        });
-    })
-    .catch(error => {
-        console.error('Error fetching scores:', error);
-        leaderboardList.innerHTML = '<li>서버에 연결할 수 없습니다. (server.py가 실행 중인지 확인하세요)</li>';
+    leaderboardList.innerHTML = '';
+    
+    let savedScores = JSON.parse(localStorage.getItem('pythonQuizScores') || "[]");
+    
+    if (savedScores.length === 0) {
+        leaderboardList.innerHTML = '<li>아직 기록이 없습니다.</li>';
+        return;
+    }
+    
+    savedScores.forEach((s, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${i+1}. ${s.name}</span> <span>${s.score}점</span>`;
+        leaderboardList.appendChild(li);
     });
 }
 
